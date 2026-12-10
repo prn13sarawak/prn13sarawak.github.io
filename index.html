@@ -263,6 +263,19 @@ button.primary,#addBtn,#doneBtn{background:var(--ink);color:var(--bg);border-col
 .group>summary{border-bottom:2px solid var(--ink)}
 .gc,.pill.uno,.count,.sync{font-variant-numeric:tabular-nums}
 .toast{padding:12px 18px}
+/* ---- Dense row layout ---- */
+#list{grid-template-columns:minmax(0,1fr)!important}
+#g-open .list,#g-won .list{grid-template-columns:minmax(0,1fr)!important;gap:8px}
+@media(min-width:900px){
+#g-open .seat{display:grid;grid-template-columns:190px repeat(4,minmax(0,1fr));column-gap:8px;row-gap:8px;align-items:stretch;padding:12px 14px}
+#g-open .seat header{grid-column:1;grid-row:1;margin:0;flex-direction:column;justify-content:center;gap:2px;align-self:center}
+#g-open .seat header .no{font-size:12px}
+#g-open .seat .cand{margin:0;min-height:52px;grid-row:1}
+#g-open .seat .who{display:none}
+#g-open .seat .res{grid-column:2/-1;grid-row:2;margin:0}
+#g-won .list{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))!important}
+#g-won .seat.mini{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h p" "w w"}
+}
 </style>
 </head>
 <body>
@@ -563,7 +576,7 @@ function renderList(){
   const grp=(id,title,count,sub,extra,list,empty,def)=>`<details class="group" id="${id}" ${(gOpen[id]??def)?"open":""}><summary><span class="gt">${title}</span><span class="gc">${count}</span><span class="gs">${sub}</span>${extra}</summary>${list.length?`<div class="list">${list.map(card).join("")}</div>`:`<p class="empty">${empty}</p>`}</details>`;
   $("list").innerHTML=
     grp("g-open","Still to guess",open.length,"contested on polling day, 12 Dec","",open,filter==="all"&&!q?"Every seat has a winner.":"No seats match here.",true)+
-    grp("g-won","Already won",done.length,[nu?`${nu} won unopposed`:"",nd?`${nd} declared`:""].filter(Boolean).join(" · ")||"seats with a confirmed winner",chips?`<span class="gchips">${chips}</span>`:"",done,"No seats match here.",matchMedia("(min-width:900px)").matches)}
+    grp("g-won","Already won",done.length,[nu?`${nu} won unopposed`:"",nd?`${nd} declared`:""].filter(Boolean).join(" · ")||"seats with a confirmed winner",chips?`<span class="gchips">${chips}</span>`:"",done,"No seats match here.",false)}
 const gOpen={};
 $("list").addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("group"))gOpen[d.id]=d.open},true);
 
