@@ -249,6 +249,20 @@ button.primary,#addBtn,#doneBtn{background:var(--ink);color:var(--bg);border-col
 .tb label{display:grid;gap:2px;flex:1 1 260px}.tb label span{color:var(--muted);font-size:14px}
 .tb input{width:110px;font:600 20px Inter,sans-serif;text-align:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-height:48px}
 .merow{margin:0 0 16px}.merow button{flex:1 1 180px}
+/* ---- Professional: square corners ---- */
+*,*::before,*::after{border-radius:0!important}
+.dot{border-radius:50%!important}
+.strip{border-bottom:1px solid var(--line);padding-bottom:20px}
+.strip h1{letter-spacing:-0.03em}
+.top{border-color:var(--line)}
+.cand{background:var(--panel);border:1px solid var(--line)}
+.cand[aria-pressed=true]{background:var(--soft);border-color:var(--ink)!important;box-shadow:inset 3px 0 0 var(--ink)}
+.cand .ck{width:20px;height:20px}
+.chip{border-color:var(--line)}
+.seat{box-shadow:none}
+.group>summary{border-bottom:2px solid var(--ink)}
+.gc,.pill.uno,.count,.sync{font-variant-numeric:tabular-nums}
+.toast{padding:12px 18px}
 </style>
 </head>
 <body>
