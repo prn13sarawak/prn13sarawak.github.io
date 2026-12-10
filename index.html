@@ -245,6 +245,10 @@ button.primary,#addBtn,#doneBtn{background:var(--ink);color:var(--bg);border-col
 .pod .step{border-radius:12px 12px 0 0}
 #doneMsg{background:var(--soft)}
 @media(max-width:640px){.strip{padding-top:20px}.top{border-radius:16px}.badge{display:none}}
+.tb{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:4px 0 20px}
+.tb label{display:grid;gap:2px;flex:1 1 260px}.tb label span{color:var(--muted);font-size:14px}
+.tb input{width:110px;font:600 20px Inter,sans-serif;text-align:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-height:48px}
+.merow{margin:0 0 16px}.merow button{flex:1 1 180px}
 </style>
 </head>
 <body>
@@ -291,6 +295,7 @@ button.primary,#addBtn,#doneBtn{background:var(--ink);color:var(--bg);border-col
     <li>Use the same phone and browser each time, so the game remembers you.</li>
   </ol>
   <p class="verdict" id="doneMsg" role="status" hidden></p>
+  <div class="tools merow" id="meRow" hidden><button id="linkBtn">Copy my personal link</button><button id="shareBtn">Invite friends</button></div>
   <form class="tools" id="addForm">
     <input id="newName" maxlength="24" autocomplete="off" placeholder="Your name, e.g. Aisyah" aria-label="Your name">
     <button type="submit" id="addBtn">Start playing</button>
@@ -334,6 +339,7 @@ button.primary,#addBtn,#doneBtn{background:var(--ink);color:var(--bg);border-col
     <button class="chip" id="modeBtn" aria-pressed="false" hidden>Results mode: off</button>
     <span class="small" id="modeHelp" style="color:var(--muted)"></span>
   </div>
+  <div class="tb" id="tbBox" hidden><label for="tbIn"><b>Tiebreaker</b><span>How many of the 82 seats will GPS win in total? If players tie, the closest guess ranks higher.</span></label><input id="tbIn" type="number" inputmode="numeric" min="29" max="82" placeholder="e.g. 65" aria-label="Tiebreaker: GPS total seats"></div>
   <div id="list"></div>
 <p class="note">Candidates are the final ballot confirmed by the Election Commission on nomination day (28 Nov 2026). Sources: <a href="https://www.freemalaysiatoday.com/category/nation/2026/11/28/list-of-candidates-in-the-sarawak-polls">FMT – full list of candidates</a>, <a href="https://www.nst.com.my/news/nation/2026/11/1587548/updated-sarawak-polls-gps-wins-29-unopposed-says-ec">NST – GPS wins 29 unopposed, says EC</a>, <a href="https://utusansarawak.com.my/29-kerusi-satu-lawan-satu-15-tiga-penjuru-dan-sembilan-empat-penjuru/">Utusan Sarawak – contest breakdown</a>.</p>
 </section>
@@ -373,6 +379,8 @@ function canPick(id){return!!id&&id===myId()}
 const pk=id=>picksMap[id]||{};
 function all(){const o={};for(const id in players)o[id]={...players[id],picks:pk(id)};return o}
 if(me&&me.id&&me.token){role="member";uid=me.id;view=uid;players[uid]={name:cleanName(me.name)||"Me",created:0,n:0};picksMap[uid]=clean(lsGet("prn13-mypicks",{}))}else me=null;
+let myTb=me?lsGet("prn13-tb",""):"";
+{const h=location.hash.match(/me=([0-9a-f-]{20,})/i);if(h){if(!me||me.token!==h[1]){me={token:h[1],id:"",name:""};role="viewer";uid=null;view=null}history.replaceState(null,"",location.pathname+location.search)}}
 
 /* ---------- server ---------- */
 const put=()=>{};
@@ -381,14 +389,15 @@ function setSync(t,live){const s=$("sync");s.textContent=t;s.classList.toggle("l
 let saveT=null,saving=false,dirty=false;
 function savePlayer(){lsSet("prn13-mypicks",pk(uid));clearTimeout(saveT);saveT=setTimeout(flush,700)}
 async function flush(){saveT=null;if(!me)return;if(saving){dirty=true;return}saving=true;dirty=false;setSync("Saving…");
-  try{await call({action:"save",token:me.token,picks:pk(uid)});setSync("Saved · live scoreboard",true)}
+  try{await call({action:"save",token:me.token,picks:pk(uid),tb:myTb});setSync("Saved · live scoreboard",true)}
   catch(e){if(e.message==="locked"){locked=true;toast("Picks are closed");load()}else{setSync("Not saved. Check your connection.");toast("Couldn't save. Check your connection.")}}
   saving=false;if(dirty)flush()}
 function apply(j){
   locked=!!j.locked;actual={};uno=new Set();seedUno();const w=clean(j.winners||{});for(const n in w)actual[n]=w[n];
-  const np={};stRows=[];(j.players||[]).forEach(p=>{const id=String(p.id);np[id]={name:cleanName(p.name)||"Player",created:+p.created||0,n:+p.n||0};stRows.push({id,name:np[id].name,picks:+p.n||0,hit:+p.hit||0,dec:+p.dec||0})});
+  const np={};stRows=[];(j.players||[]).forEach(p=>{const id=String(p.id);np[id]={name:cleanName(p.name)||"Player",created:+p.created||0,n:+p.n||0};stRows.push({id,name:np[id].name,picks:+p.n||0,hit:+p.hit||0,dec:+p.dec||0,tbd:p.tbd==null?null:+p.tbd})})
+  if(me&&!me.id){if(j.me){me={token:me.token,id:String(j.me.id),name:j.me.name};lsSet("prn13-me2",me);role="member";uid=me.id;view=uid;picksMap[uid]=clean(j.me.picks);lsSet("prn13-mypicks",picksMap[uid]);myTb=j.me.tb==null?"":j.me.tb;lsSet("prn13-tb",myTb);toast(`Welcome back, ${me.name}.`)}else{me=null;toast("That personal link doesn't work. Join with your name instead.")}};
   if(role==="member"&&j.me===null){role="viewer";uid=null;view=null;me=null;lsSet("prn13-me2",null);toast("The host removed your name. Please join again.")}
-  else if(role==="member"&&j.me){if(!saving&&!dirty&&!saveT)picksMap[uid]=clean(j.me.picks);me.name=j.me.name}
+  else if(role==="member"&&j.me){if(!saving&&!dirty&&!saveT){picksMap[uid]=clean(j.me.picks);myTb=j.me.tb==null?"":j.me.tb;lsSet("prn13-tb",myTb)}me.name=j.me.name}
   players=np;if(role==="member"&&!players[uid])players[uid]={name:me.name,created:Date.now(),n:nPick(pk(uid))};
   render()}
 let loading=false;
@@ -411,7 +420,8 @@ function pick(n,p){
   if(actual[n]){toast(uno.has(n)?"This seat was won unopposed.":"This seat is already decided");return}
   if(locked){toast("Picks are closed. Results are coming in.");return}
   if(!view||!canPick(view)){toast("Type your name and tap Start playing first");$("newName").focus();return}
-  $("doneMsg").hidden=true;const m={...pk(view)};if(m[n]===p)delete m[n];else m[n]=p;picksMap[view]=m;savePlayer(view);render()}
+  $("doneMsg").hidden=true;const was=!!pk(view)[n];const m={...pk(view)};if(m[n]===p)delete m[n];else m[n]=p;picksMap[view]=m;savePlayer(view);render();
+  if(!was&&m[n]){const nx=S.find(x=>x.n>n&&!uno.has(x.n)&&!actual[x.n]&&!m[x.n])||S.find(x=>!uno.has(x.n)&&!actual[x.n]&&!m[x.n]);const el=nx&&$("s"+nx.n);if(el&&filter!=="open")setTimeout(()=>el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"}),220);else if(!nx)$("tbBox").scrollIntoView({behavior:"smooth",block:"center"})}}
 let armedDel=null;
 function removePlayer(id){if(!owner())return;if(armedDel!==id){armedDel=id;render();setTimeout(()=>{if(armedDel===id){armedDel=null;render()}},3000);return}
   armedDel=null;const nm=players[id].name;delete players[id];delete picksMap[id];if(view===id)view=null;put("players/"+id,null);put("picks/"+id,null);render();toast(nm+" removed")}
@@ -429,10 +439,10 @@ function score(p){const dec=Object.keys(actual).filter(n=>!uno.has(+n));let hit=
 function boardRows(){const A=all();let rows;
   if(owner())rows=Object.keys(players).map(id=>({id,name:players[id].name,...score({picks:pk(id)})}));
   else{rows=stRows.map(r=>({...r,pct:r.dec?r.hit/r.dec*100:null}));
-    if(role==="member"&&players[uid]){rows=rows.filter(r=>r.id!==uid);rows.push({id:uid,name:players[uid].name,...score({picks:pk(uid)})})}
+    if(role==="member"&&players[uid]){const mine=rows.find(r=>r.id===uid);rows=rows.filter(r=>r.id!==uid);rows.push({id:uid,name:players[uid].name,...score({picks:pk(uid)}),tbd:mine?mine.tbd:null})}
     if(role==="viewer"&&draft&&A.__me&&A.__me.unsent)rows.push({id:"__me",name:draft.name,unsent:true,...score({picks:draft.picks})});
     const known=new Set(rows.map(r=>r.id));for(const id in players)if(!known.has(id))rows.push({id,name:players[id].name,picks:players[id].n,hit:0,dec:0,pct:null})}
-  return rows.sort((a,b)=>(b.hit-a.hit)||((b.pct??-1)-(a.pct??-1))||(b.picks-a.picks)||a.name.localeCompare(b.name))}
+  return rows.sort((a,b)=>(b.hit-a.hit)||((a.tbd??999)-(b.tbd??999))||((b.pct??-1)-(a.pct??-1))||(b.picks-a.picks)||a.name.localeCompare(b.name))}
 /* host's page keeps the public standings in step (scores only — never picks) */
 let stLast="",stTimer=null;
 function publishStandings(){if(!owner()||!db)return;const rows=Object.keys(players).map(id=>{const s=score({picks:pk(id)});return{id,name:players[id].name,picks:s.picks,hit:s.hit,dec:s.dec}}).sort((a,b)=>a.id<b.id?-1:1);
@@ -490,7 +500,7 @@ function renderPlayers(){
   const rows=boardRows();
   let rank=0,prev=null;const hasR=Object.keys(actual).filter(n=>!uno.has(+n)).length;
   $("board").innerHTML=rows.length?`<thead><tr><th>#</th><th>Player</th><th class="n">Picks</th><th class="n">Correct</th><th>Score</th>${owner()?"<th></th>":""}</tr></thead><tbody>`+rows.map((r,i)=>{
-    const key=r.hit+"|"+r.pct;if(key!==prev){rank=i+1;prev=key}const u=r.unsent;
+    const key=r.hit+"|"+r.pct+"|"+r.tbd;if(key!==prev){rank=i+1;prev=key}const u=r.unsent;
     return `<tr class="${r.id===view?"me":""}"><td class="rk">${hasR?rank:"–"}</td><td class="pname">${esc(r.name)}${r.id===myId()?" (you)":""}${u?` <span class="lock">· not sent yet</span>`:""}</td><td class="n">${r.picks}/${toGuess()}</td><td class="n">${r.dec?r.hit+"/"+r.dec:"–"}</td>
     <td><div class="meter"><s><b style="width:${r.pct??0}%"></b></s><span>${r.pct==null?"–":Math.round(r.pct)+"%"}</span></div></td>
     ${owner()?`<td>${u?"":`<button class="del" data-del="${esc(r.id)}">${armedDel===r.id?"Tap to confirm":"Remove"}</button>`}</td>`:""}</tr>`}).join("")+"</tbody>":"";
@@ -500,7 +510,7 @@ function renderPlayers(){
   $("standings").hidden=!(hasR>0||boardOnly());
   $("stTitle").innerHTML=fin?`Final standings<span class="final-tag">Final</span>`:"Live standings";
   $("stSub").textContent=hasR?`${hasR} of ${total} contested seats have results${fin?". All results are in.":". Rankings change as more seats are declared."}`:"Rankings appear here as results come in on 12 Dec.";
-  const top3=rows.slice(0,3),ranks=[];{let rk=0,pv=null;rows.forEach((r,i)=>{const k=r.hit+"|"+r.pct;if(k!==pv){rk=i+1;pv=k}ranks.push(rk)})}
+  const top3=rows.slice(0,3),ranks=[];{let rk=0,pv=null;rows.forEach((r,i)=>{const k=r.hit+"|"+r.pct+"|"+r.tbd;if(k!==pv){rk=i+1;pv=k}ranks.push(rk)})}
   const pod=(i,cls)=>{const r=top3[i];if(!r||!hasR)return `<div class="pod ${cls} empty"><p class="who">—</p><div class="step">${i+1}</div></div>`;
     return `<div class="pod ${cls}"><p class="who">${esc(r.name)}</p><span class="pct">${Math.round(r.pct)}%</span><span class="cor">${r.hit}/${r.dec} correct</span><div class="step">${ranks[i]}</div></div>`};
   $("podium").innerHTML=pod(1,"p2")+pod(0,"p1")+pod(2,"p3");
@@ -543,13 +553,17 @@ function renderList(){
 const gOpen={};
 $("list").addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("group"))gOpen[d.id]=d.open},true);
 
-function renderDone(){$("ctaPlay").hidden=role==="member"||locked;const show=role==="member"&&!locked;$("doneBar").hidden=!show;document.body.classList.toggle("has-done",show);if(show)$("doneCount").textContent=`${nPick(pk(uid))} of ${toGuess()} seats picked`}
+function renderDone(){$("tbBox").hidden=role!=="member"||locked;$("meRow").hidden=role!=="member";if(document.activeElement!==$("tbIn"))$("tbIn").value=myTb;$("ctaPlay").hidden=role==="member"||locked;const show=role==="member"&&!locked;$("doneBar").hidden=!show;document.body.classList.toggle("has-done",show);if(show)$("doneCount").textContent=`${nPick(pk(uid))} of ${toGuess()} seats picked`}
 function render(){renderPlayers();renderList();renderTally();renderDone()}
+$("tbIn").addEventListener("change",()=>{if(locked)return;const v=parseInt($("tbIn").value,10);myTb=v>=0&&v<=82?v:"";$("tbIn").value=myTb;lsSet("prn13-tb",myTb);savePlayer();toast(myTb===""?"Tiebreaker cleared":`Tiebreaker saved: GPS ${myTb} seats`)});
+$("linkBtn").addEventListener("click",async()=>{if(!me)return;const u=location.origin+location.pathname+"#me="+me.token;try{await navigator.clipboard.writeText(u);toast("Link copied. Keep it private, it opens your picks.")}catch(e){prompt("Copy your personal link:",u)}});
+$("shareBtn").addEventListener("click",async()=>{const u=location.origin+location.pathname,t="PRN13 Sarawak prediction game: pick the winners of the 53 contested seats.";if(navigator.share){try{await navigator.share({title:"PRN13 Sarawak Prediction Game",text:t,url:u})}catch(e){}}else window.open("https://wa.me/?text="+encodeURIComponent(t+" "+u),"_blank","noopener")});
 $("ctaPlay").addEventListener("click",e=>{e.preventDefault();$("players").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});setTimeout(()=>$("newName").focus({preventScroll:true}),450)});
 $("doneBtn").addEventListener("click",async()=>{if(!me)return;const b=$("doneBtn");clearTimeout(saveT);saveT=null;b.disabled=true;b.textContent="Saving…";
   await flush();while(saving)await new Promise(r=>setTimeout(r,200));b.disabled=false;b.textContent="Done";
   const n=nPick(pk(uid)),t=toGuess(),ok=$("sync").classList.contains("live"),m=$("doneMsg");m.hidden=false;
-  m.textContent=!ok?"Couldn't save. Check your connection and tap Done again.":n===0?"You haven't picked any seats yet.":n<t?`Saved: ${n} of ${t} seats picked. You can come back and finish until counting starts on 12 Dec.`:`Saved: all ${t} seats picked. Check the scoreboard after the official results on 12 Dec.`;
+  const tbNote=myTb===""?" Don't forget the tiebreaker above the seats.":"";
+  m.textContent=(!ok?"Couldn't save. Check your connection and tap Done again.":n===0?"You haven't picked any seats yet.":n<t?`Saved: ${n} of ${t} seats picked. You can come back and finish until counting starts on 12 Dec.`:`Saved: all ${t} seats picked. Check the scoreboard after the official results on 12 Dec.`)+(ok&&n>0?tbNote:"");
   $("players").scrollIntoView({behavior:"smooth",block:"start"})});
 
 /* ---------- events ---------- */
