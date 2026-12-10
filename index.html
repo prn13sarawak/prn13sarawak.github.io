@@ -177,7 +177,7 @@ body.has-done{padding-bottom:80px}body.has-done .toast{bottom:92px}
 <div class="strip">
   <div class="skyline"><svg class="dun" viewBox="-80 0 760 300" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path d="M60 196 Q 230 176 300 22 Q 370 176 540 196 M300 22 Q 237 156 120 196 M300 22 Q 258 156 180 196 M300 22 Q 279 156 240 196 M300 22 Q 300 156 300 196 M300 22 Q 321 156 360 196 M300 22 Q 342 156 420 196 M300 22 Q 363 156 480 196 M50 196 L550 196 M60 204 L540 204 M300 22 L300 2 M294 14 L306 14 M90 204 L90 244 M114 204 L114 244 M138 204 L138 244 M162 204 L162 244 M186 204 L186 244 M210 204 L210 244 M234 204 L234 244 M258 204 L258 244 M282 204 L282 244 M306 204 L306 244 M330 204 L330 244 M354 204 L354 244 M378 204 L378 244 M402 204 L402 244 M426 204 L426 244 M450 204 L450 244 M474 204 L474 244 M498 204 L498 244 M40 244 L560 244 M20 254 L580 254 M0 264 L600 264 M0 286 Q 40 280 80 286 T 160 286 T 240 286 T 320 286 T 400 286 T 480 286 T 560 286 T 640 286" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div>
   <h1>PRN 13 Sarawak: who takes the 82 seats?</h1>
-  <p>Everyone picks a winner in every DUN seat, then the scoreboard shows who called it best. Candidates are the final ballot confirmed by the Election Commission on nomination day (28 Nov 2026): 168 candidates, 29 seats won unopposed and 53 seats contested.</p>
+  <p>Pick the winner in each contested DUN seat. After the results on 12 Dec, the scoreboard shows who got the most right. The Election Commission confirmed 168 candidates on nomination day (28 Nov 2026). 29 seats were won unopposed and 53 are contested.</p>
   <div class="meta">
     <div class="count" id="cd"></div>
     <div class="badge" aria-label="Sarawak Memilih">
@@ -211,9 +211,9 @@ body.has-done{padding-bottom:80px}body.has-done .toast{bottom:92px}
   <div class="phead"><h2>Players and scoreboard</h2><span class="sync" id="sync">Connecting…</span></div>
   <ol class="how" id="how">
     <li>Type your name and tap <b>Start playing</b>.</li>
-    <li>Tap your winner in each of the 53 contested seats below. Picks save automatically, and nobody else can see them.</li>
-    <li>The scoreboard shows every player's name now. Scores and the winners appear after the official results on 12 Dec.</li>
-    <li>Play on the same phone and browser — that's how the game remembers you.</li>
+    <li>Tap your pick in each of the 53 contested seats below. Your picks save as you go, and only you can see them.</li>
+    <li>The scoreboard lists every player now. Scores appear after the official results on 12 Dec.</li>
+    <li>Use the same phone and browser each time, so the game remembers you.</li>
   </ol>
   <p class="verdict" id="doneMsg" role="status" hidden></p>
   <form class="tools" id="addForm">
@@ -305,12 +305,12 @@ let saveT=null,saving=false,dirty=false;
 function savePlayer(){lsSet("prn13-mypicks",pk(uid));clearTimeout(saveT);saveT=setTimeout(flush,700)}
 async function flush(){saveT=null;if(!me)return;if(saving){dirty=true;return}saving=true;dirty=false;setSync("Saving…");
   try{await call({action:"save",token:me.token,picks:pk(uid)});setSync("Saved · live scoreboard",true)}
-  catch(e){if(e.message==="locked"){locked=true;toast("Picks are closed");load()}else{setSync("Not saved yet — check your connection");toast("Couldn't save — check your connection")}}
+  catch(e){if(e.message==="locked"){locked=true;toast("Picks are closed");load()}else{setSync("Not saved. Check your connection.");toast("Couldn't save. Check your connection.")}}
   saving=false;if(dirty)flush()}
 function apply(j){
   locked=!!j.locked;actual={};uno=new Set();seedUno();const w=clean(j.winners||{});for(const n in w)actual[n]=w[n];
   const np={};stRows=[];(j.players||[]).forEach(p=>{const id=String(p.id);np[id]={name:cleanName(p.name)||"Player",created:+p.created||0,n:+p.n||0};stRows.push({id,name:np[id].name,picks:+p.n||0,hit:+p.hit||0,dec:+p.dec||0})});
-  if(role==="member"&&j.me===null){role="viewer";uid=null;view=null;me=null;lsSet("prn13-me2",null);toast("Your name was removed by the host — please join again")}
+  if(role==="member"&&j.me===null){role="viewer";uid=null;view=null;me=null;lsSet("prn13-me2",null);toast("The host removed your name. Please join again.")}
   else if(role==="member"&&j.me){if(!saving&&!dirty&&!saveT)picksMap[uid]=clean(j.me.picks);me.name=j.me.name}
   players=np;if(role==="member"&&!players[uid])players[uid]={name:me.name,created:Date.now(),n:nPick(pk(uid))};
   render()}
@@ -327,12 +327,12 @@ async function start(name){name=cleanName(name);if(!name){$("newName").focus();r
   if(locked){toast("Sorry, picks are closed");return}
   $("addBtn").disabled=true;$("addBtn").textContent="Joining…";
   try{const j=await call({action:"register",name});me={token:j.token,id:String(j.id),name:j.name};lsSet("prn13-me2",me);lsSet("prn13-mypicks",{});
-    role="member";uid=me.id;view=uid;players[uid]={name:j.name,created:Date.now(),n:0};picksMap[uid]={};$("newName").value="";render();toast(`Hi ${j.name}! Tap your winners below`);load()}
-  catch(e){toast(e.message==="taken"?"That name is taken — add your surname or a number":e.message==="locked"?"Sorry, picks are closed":"Couldn't join — check your connection and try again")}
+    role="member";uid=me.id;view=uid;players[uid]={name:j.name,created:Date.now(),n:0};picksMap[uid]={};$("newName").value="";render();toast(`Welcome, ${j.name}. Make your picks below.`);load()}
+  catch(e){toast(e.message==="taken"?"That name is taken. Add your surname or a number.":e.message==="locked"?"Sorry, picks are closed":"Couldn't join. Check your connection and try again.")}
   $("addBtn").disabled=false;$("addBtn").textContent="Start playing"}
 function pick(n,p){
-  if(actual[n]){toast(uno.has(n)?"Already won unopposed — nothing to guess here":"This seat is already decided");return}
-  if(locked){toast("Picks are closed — results are coming in");return}
+  if(actual[n]){toast(uno.has(n)?"This seat was won unopposed.":"This seat is already decided");return}
+  if(locked){toast("Picks are closed. Results are coming in.");return}
   if(!view||!canPick(view)){toast("Type your name and tap Start playing first");$("newName").focus();return}
   $("doneMsg").hidden=true;const m={...pk(view)};if(m[n]===p)delete m[n];else m[n]=p;picksMap[view]=m;savePlayer(view);render()}
 let armedDel=null;
@@ -385,11 +385,11 @@ function tally(o){const t=Object.fromEntries(P.map(p=>[p,0]));Object.values(o).f
 function renderTally(){
   const A=all(),s=src(),t=tally(s),n=Object.keys(s).length,nm=A[view]?A[view].name:null;
   $("headline").textContent=results?"Actual results":nm?`${nm}'s predicted Dewan`:"Predicted Dewan";
-  $("picked").textContent=results?`${n} of 82 results entered`:nm?`${nPick(A[view].picks)} of ${toGuess()} seats predicted${uno.size?` · ${uno.size} already won unopposed`:""}${canPick(view)||view==="__me"?"":" · view only"}`:uno.size?`${uno.size} seats already won unopposed · type your name below to guess the other ${toGuess()}`:"Type your name below to start";
+  $("picked").textContent=results?`${n} of 82 results entered`:nm?`${nPick(A[view].picks)} of ${toGuess()} seats predicted${uno.size?` · ${uno.size} already won unopposed`:""}${canPick(view)||view==="__me"?"":" · view only"}`:uno.size?`${uno.size} seats already won unopposed. Type your name below to pick the other ${toGuess()}.`:"Type your name below to start";
   $("bar").innerHTML=PB.map(p=>`<span style="width:${t[p]/82*100}%;background:${col(p)};${ring(p)}"></span>`).join("")+`<i title="Majority: 42 seats"></i>`;
   $("rows").innerHTML=PB.filter(p=>p!=="OTH"||t.OTH).map(p=>`<div class="row"><span class="dot" style="background:${col(p)};${ring(p)}"></span><span>${p==="OTH"?"Independent":LBL[p]}</span><b>${t[p]}</b></div>`).join("");
   const top=PB.reduce((a,b)=>t[b]>t[a]?b:a);
-  $("verdict").textContent=n===0?(results?"No results entered yet.":"Tap a candidate in any seat below."):t[top]>=55?`${LBL[top]} with a two-thirds majority (${t[top]} seats)`:t[top]>=42?`${LBL[top]} forms the government with ${t[top]} seats`:n<82?`No one has 42 yet — ${82-n} seats still to call`:"Hung assembly: no party reaches 42";
+  $("verdict").textContent=n===0?(results?"No results entered yet.":"Tap a candidate in any seat below."):t[top]>=55?`${LBL[top]} with a two-thirds majority (${t[top]} seats)`:t[top]>=42?`${LBL[top]} forms the government with ${t[top]} seats`:n<82?`No party has 42 yet. ${82-n} seats still to call.`:"Hung assembly: no party reaches 42";
   const d=Math.ceil((new Date("2026-12-12T00:00:00+08:00")-new Date())/864e5);
   $("cd").innerHTML=d>0?`<b>${d}</b> days to polling day · 12 Dec 2026`:`Polling day was 12 Dec 2026`;
   drawChamber()}
@@ -422,13 +422,13 @@ function renderPlayers(){
   const total=toGuess(),fin=hasR>=total&&total>0;
   $("standings").hidden=!(hasR>0||boardOnly());
   $("stTitle").innerHTML=fin?`Final standings<span class="final-tag">Final</span>`:"Live standings";
-  $("stSub").textContent=hasR?`${hasR} of ${total} contested seats have results${fin?" — all results are in.":". Rankings change as more seats are declared."}`:"Rankings appear here as results come in on 12 Dec.";
+  $("stSub").textContent=hasR?`${hasR} of ${total} contested seats have results${fin?". All results are in.":". Rankings change as more seats are declared."}`:"Rankings appear here as results come in on 12 Dec.";
   const top3=rows.slice(0,3),ranks=[];{let rk=0,pv=null;rows.forEach((r,i)=>{const k=r.hit+"|"+r.pct;if(k!==pv){rk=i+1;pv=k}ranks.push(rk)})}
   const pod=(i,cls)=>{const r=top3[i];if(!r||!hasR)return `<div class="pod ${cls} empty"><p class="who">—</p><div class="step">${i+1}</div></div>`;
     return `<div class="pod ${cls}"><p class="who">${esc(r.name)}</p><span class="pct">${Math.round(r.pct)}%</span><span class="cor">${r.hit}/${r.dec} correct</span><div class="step">${ranks[i]}</div></div>`};
   $("podium").innerHTML=pod(1,"p2")+pod(0,"p1")+pod(2,"p3");
   $("stBoard").innerHTML=rows.length?`<thead><tr><th>#</th><th>Player</th><th class="n">Correct</th><th>Score</th></tr></thead><tbody>`+rows.map((r,i)=>`<tr><td class="rk">${hasR?ranks[i]:"–"}</td><td class="pname">${esc(r.name)}</td><td class="n">${r.dec?r.hit+"/"+r.dec:"–"}</td><td><div class="meter"><s><b style="width:${r.pct??0}%"></b></s><span>${r.pct==null?"–":Math.round(r.pct)+"%"}</span></div></td></tr>`).join("")+"</tbody>":`<tbody><tr><td class="sub">No players yet.</td></tr></tbody>`;
-  $("boardNote").textContent=(hasR?`Score = correct picks ÷ ${hasR} contested seat${hasR>1?"s":""} with results so far. A seat you didn't pick counts as a miss.`:"Scores appear once results come in on polling day (12 Dec).")+(uno.size?` The ${uno.size} seats won unopposed don't count — only the ${toGuess()} contested seats are scored.`:"");
+  $("boardNote").textContent=(hasR?`Score = correct picks ÷ ${hasR} contested seat${hasR>1?"s":""} with results so far. A seat you didn't pick counts as a miss.`:"Scores appear once results come in on polling day (12 Dec).")+(uno.size?` The ${uno.size} unopposed seats aren't scored, only the ${toGuess()} contested ones.`:"");
   /* host-only: everyone's picks */
   $("hostPicks").hidden=!owner()||!Object.keys(players).length;
   if(owner()&&Object.keys(players).length){const pids=Object.keys(players).sort((a,b)=>players[a].created-players[b].created);
@@ -461,8 +461,8 @@ function renderList(){
   const nu=done.filter(x=>uno.has(x.n)).length,nd=done.length-nu;
   const grp=(id,title,count,sub,extra,list,empty,def)=>`<details class="group" id="${id}" ${(gOpen[id]??def)?"open":""}><summary><span class="gt">${title}</span><span class="gc">${count}</span><span class="gs">${sub}</span>${extra}</summary>${list.length?`<div class="list">${list.map(card).join("")}</div>`:`<p class="empty">${empty}</p>`}</details>`;
   $("list").innerHTML=
-    grp("g-open","Still to guess",open.length,"contested on polling day, 12 Dec — make your picks here","",open,filter==="all"&&!q?"Every seat has a winner.":"No seats match here.",true)+
-    grp("g-won","Already won",done.length,[nu?`${nu} unopposed — no need to guess`:"",nd?`${nd} declared`:""].filter(Boolean).join(" · ")||"seats with a confirmed winner",chips?`<span class="gchips">${chips}</span>`:"",done,"No seats match here.",matchMedia("(min-width:900px)").matches)}
+    grp("g-open","Still to guess",open.length,"contested on polling day, 12 Dec","",open,filter==="all"&&!q?"Every seat has a winner.":"No seats match here.",true)+
+    grp("g-won","Already won",done.length,[nu?`${nu} won unopposed`:"",nd?`${nd} declared`:""].filter(Boolean).join(" · ")||"seats with a confirmed winner",chips?`<span class="gchips">${chips}</span>`:"",done,"No seats match here.",matchMedia("(min-width:900px)").matches)}
 const gOpen={};
 $("list").addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("group"))gOpen[d.id]=d.open},true);
 
@@ -471,7 +471,7 @@ function render(){renderPlayers();renderList();renderTally();renderDone()}
 $("doneBtn").addEventListener("click",async()=>{if(!me)return;const b=$("doneBtn");clearTimeout(saveT);saveT=null;b.disabled=true;b.textContent="Saving…";
   await flush();while(saving)await new Promise(r=>setTimeout(r,200));b.disabled=false;b.textContent="Done";
   const n=nPick(pk(uid)),t=toGuess(),ok=$("sync").classList.contains("live"),m=$("doneMsg");m.hidden=false;
-  m.textContent=!ok?"Couldn't save — check your connection and tap Done again.":n===0?"You haven't picked any seats yet — tap a winner in each seat below.":n<t?`✓ Saved! You picked ${n} of ${t} seats. You can come back and pick the rest until counting starts on 12 Dec.`:`✓ All done! Your ${t} picks are saved. Come back after the official results on 12 Dec to see the scoreboard.`;
+  m.textContent=!ok?"Couldn't save. Check your connection and tap Done again.":n===0?"You haven't picked any seats yet.":n<t?`Saved: ${n} of ${t} seats picked. You can come back and finish until counting starts on 12 Dec.`:`Saved: all ${t} seats picked. Check the scoreboard after the official results on 12 Dec.`;
   $("players").scrollIntoView({behavior:"smooth",block:"start"})});
 
 /* ---------- events ---------- */
