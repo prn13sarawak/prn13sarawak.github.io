@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PRN13 Sarawak Prediction Game</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a lively prediction-game scoreboard, newsroom-clean
    IDEA: the Dewan Undangan Negeri chamber as a 82-seat hemicycle you colour in
@@ -194,6 +194,57 @@ body.has-done{padding-bottom:80px}body.has-done .toast{bottom:92px}
 .mode{margin-left:0;width:100%}.mode button{flex:1}
 }
 @media(hover:none){button,a{-webkit-tap-highlight-color:transparent}}
+/* ---- Clean theme ---- */
+:root{--bg:light-dark(#f5f5f7,#0f0f10);--panel:light-dark(#fff,#1a1a1c);--ink:light-dark(#0b0b0c,#f3f3f4);--muted:light-dark(#6b6b72,#9a9aa2);--line:light-dark(#e8e8ec,#2a2a2e);--empty:light-dark(#e6e6ea,#323236);--soft:light-dark(#f0f0f3,#232326);--r:14px}
+body,h1,h2,h3,.gt,.gc,.seat h3,.big,.figcap b,.row b,.tally h2,.phead h2,.st-head h2,.board .rk,.pod .who,.pod .pct,.meter span,.count b,.badge span{font-family:Inter,system-ui,sans-serif!important}
+h1,h2,.gt{letter-spacing:-0.025em}
+.strip{background:transparent;color:var(--ink);border:0;padding:28px max(5vw,16px) 8px;max-width:1240px;margin:0 auto}
+.strip::after,.skyline{display:none}
+.strip h1,.strip p{text-shadow:none}
+.strip h1{font-weight:700;font-size:clamp(28px,4vw,44px);line-height:1.08}
+.strip p{color:var(--muted);max-width:60ch;font-size:16px}
+.meta{justify-content:flex-start;gap:10px;margin-top:18px}
+.badge{order:3;margin-left:auto}.badge .flag{width:40px;border:0;border-radius:4px}.badge span{display:none}
+.count{background:var(--soft);color:var(--ink);font-weight:500;border-radius:999px;padding:0 14px;min-height:44px;align-items:center}.count b{font-size:16px;font-weight:700}
+.cta{background:var(--ink);color:var(--bg);border-radius:999px;padding:0 22px;font-weight:600}
+.band{padding-top:clamp(20px,3vw,40px);padding-bottom:clamp(20px,3vw,40px)}
+.top{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,32px);max-width:calc(1240px - 2*max(5vw,16px));margin-top:8px}
+.tally h2,.phead h2,.st-head h2{font-weight:700}
+.bar{height:12px;border-radius:999px}.bar i{top:-5px;bottom:-5px;border-left:2px solid var(--ink)}
+.verdict{background:var(--soft);border:0;border-radius:var(--r);font-weight:600}
+.row b{font-weight:700;font-size:17px}
+button{border-radius:12px;font-weight:600;transition:background-color .15s cubic-bezier(.22,1,.36,1),border-color .15s cubic-bezier(.22,1,.36,1),color .15s,transform .1s}
+.chip{border-radius:999px;background:var(--panel)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=search],#addForm input{border-radius:12px;background:var(--panel)}
+button.primary,#addBtn,#doneBtn{background:var(--ink);color:var(--bg);border-color:var(--ink);border-radius:999px}
+.sync{background:transparent;border:1px solid var(--line);font-weight:500}
+.board{border-radius:var(--r);border-color:var(--line)}.board th{font-weight:500}
+.board tr.me td{background:var(--soft)}
+.board .rk{font-weight:700}
+.meter s{height:6px}
+.group>summary{border-bottom:1px solid var(--line);padding:14px 0}
+.gt{font-weight:700}
+.gc{background:var(--soft);color:var(--ink);font-weight:600;font-size:15px;border-radius:999px;padding:2px 10px;align-self:center}
+.seat{border-radius:16px;border-color:var(--line);padding:16px}
+.seat.done{background:var(--panel)}
+.seat h3{font-weight:700;letter-spacing:-0.01em}
+.cand{border-radius:12px;background:var(--soft);border:1.5px solid transparent;min-height:48px;padding:10px 12px}
+.cand .tag{font-size:11px;border-radius:6px;padding:3px 7px}
+.cand[aria-pressed=true]{background:var(--panel);border-color:var(--ink)!important;border-width:1.5px}
+.cand .ck{width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:12px;transform:scale(.6);transition:opacity .15s,transform .2s cubic-bezier(.34,1.36,.64,1)}
+.cand[aria-pressed=true] .ck{transform:scale(1)}
+@media(hover:hover) and (pointer:fine){.cand:not([aria-disabled=true]):hover{border-color:var(--line)}.chip:hover{border-color:var(--muted)}}
+.pill.uno{background:var(--soft);color:var(--muted);border:0;font-weight:600}
+.seat.mini{border-radius:12px}
+.toast{border-radius:999px;padding:10px 18px;font-weight:500;max-width:min(90vw,560px)}
+#players{padding-top:clamp(32px,4vw,48px)!important}
+.donebar{background:color-mix(in srgb,var(--panel) 85%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);box-shadow:none}
+.final-tag{background:var(--ink);color:var(--bg)}
+.pod.p1 .step{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pod .step{border-radius:12px 12px 0 0}
+#doneMsg{background:var(--soft)}
+@media(max-width:640px){.strip{padding-top:20px}.top{border-radius:16px}.badge{display:none}}
 </style>
 </head>
 <body>
