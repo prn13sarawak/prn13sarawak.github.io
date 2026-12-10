@@ -167,6 +167,10 @@ body:not(.board-only) .st-table{display:none}
 @media(prefers-reduced-motion:reduce){.pod .step{animation:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #sendRow,#hostBox,#pchips,#hostPicks,#modeBtn,#modeHelp{display:none!important}
+.donebar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);font-weight:600}
+.donebar button{min-width:120px}
+body.has-done{padding-bottom:80px}body.has-done .toast{bottom:92px}
+#doneMsg{margin:0 0 16px}
 </style>
 </head>
 <body>
@@ -211,6 +215,7 @@ body:not(.board-only) .st-table{display:none}
     <li>The scoreboard shows every player's name now. Scores and the winners appear after the official results on 12 Dec.</li>
     <li>Play on the same phone and browser — that's how the game remembers you.</li>
   </ol>
+  <p class="verdict" id="doneMsg" role="status" hidden></p>
   <form class="tools" id="addForm">
     <input id="newName" maxlength="24" autocomplete="off" placeholder="Your name, e.g. Aisyah" aria-label="Your name">
     <button type="submit" id="addBtn">Start playing</button>
@@ -255,6 +260,7 @@ body:not(.board-only) .st-table{display:none}
   <div id="list"></div>
 <p class="note">Candidates are the final ballot confirmed by the Election Commission on nomination day (28 Nov 2026). Sources: <a href="https://www.freemalaysiatoday.com/category/nation/2026/11/28/list-of-candidates-in-the-sarawak-polls">FMT – full list of candidates</a>, <a href="https://www.nst.com.my/news/nation/2026/11/1587548/updated-sarawak-polls-gps-wins-29-unopposed-says-ec">NST – GPS wins 29 unopposed, says EC</a>, <a href="https://utusansarawak.com.my/29-kerusi-satu-lawan-satu-15-tiga-penjuru-dan-sembilan-empat-penjuru/">Utusan Sarawak – contest breakdown</a>.</p>
 </section>
+<div class="donebar" id="doneBar" hidden><span id="doneCount"></span><button class="primary" id="doneBtn">Done</button></div>
 <div class="toast" id="toast" role="status"></div>
 
 
@@ -328,7 +334,7 @@ function pick(n,p){
   if(actual[n]){toast(uno.has(n)?"Already won unopposed — nothing to guess here":"This seat is already decided");return}
   if(locked){toast("Picks are closed — results are coming in");return}
   if(!view||!canPick(view)){toast("Type your name and tap Start playing first");$("newName").focus();return}
-  const m={...pk(view)};if(m[n]===p)delete m[n];else m[n]=p;picksMap[view]=m;savePlayer(view);render()}
+  $("doneMsg").hidden=true;const m={...pk(view)};if(m[n]===p)delete m[n];else m[n]=p;picksMap[view]=m;savePlayer(view);render()}
 let armedDel=null;
 function removePlayer(id){if(!owner())return;if(armedDel!==id){armedDel=id;render();setTimeout(()=>{if(armedDel===id){armedDel=null;render()}},3000);return}
   armedDel=null;const nm=players[id].name;delete players[id];delete picksMap[id];if(view===id)view=null;put("players/"+id,null);put("picks/"+id,null);render();toast(nm+" removed")}
@@ -460,7 +466,13 @@ function renderList(){
 const gOpen={};
 $("list").addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("group"))gOpen[d.id]=d.open},true);
 
-function render(){renderPlayers();renderList();renderTally()}
+function renderDone(){const show=role==="member"&&!locked;$("doneBar").hidden=!show;document.body.classList.toggle("has-done",show);if(show)$("doneCount").textContent=`${nPick(pk(uid))} of ${toGuess()} seats picked`}
+function render(){renderPlayers();renderList();renderTally();renderDone()}
+$("doneBtn").addEventListener("click",async()=>{if(!me)return;const b=$("doneBtn");clearTimeout(saveT);saveT=null;b.disabled=true;b.textContent="Saving…";
+  await flush();while(saving)await new Promise(r=>setTimeout(r,200));b.disabled=false;b.textContent="Done";
+  const n=nPick(pk(uid)),t=toGuess(),ok=$("sync").classList.contains("live"),m=$("doneMsg");m.hidden=false;
+  m.textContent=!ok?"Couldn't save — check your connection and tap Done again.":n===0?"You haven't picked any seats yet — tap a winner in each seat below.":n<t?`✓ Saved! You picked ${n} of ${t} seats. You can come back and pick the rest until counting starts on 12 Dec.`:`✓ All done! Your ${t} picks are saved. Come back after the official results on 12 Dec to see the scoreboard.`;
+  $("players").scrollIntoView({behavior:"smooth",block:"start"})});
 
 /* ---------- events ---------- */
 $("addForm").addEventListener("submit",e=>{e.preventDefault();start($("newName").value)});
